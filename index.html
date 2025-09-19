@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>โปรแกรมสุ่มอาหาร</title>
+  <style>
+    body {
+      margin:0; font-family:sans-serif;
+      background:linear-gradient(135deg,#778899,#1e2a44);
+      color:#fff; padding:20px;
+    }
+    h1 {
+      text-align:center; margin-bottom:20px;
+      font-size:2rem; text-shadow:0 0 8px #00f2ff;
+    }
+    select,input,button {
+      margin:5px; padding:8px 10px; border-radius:8px; border:none;
+      font-size:14px;
+    }
+    select,input {
+      background:#1c2540; color:#fff;
+    }
+    button {
+      cursor:pointer; background:#00bcd4; color:#fff; font-weight:bold;
+      transition:transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+      transform:scale(1.05);
+      box-shadow:0 0 12px #00e5ff;
+    }
+    button:active {
+      transform:scale(0.9);
+    }
+    .panel {
+      background:#1c2540; padding:16px; border-radius:12px; margin-top:16px;
+      min-height:100px;
+      box-shadow:0 0 10px rgba(0,0,0,0.4);
+      animation: fadeIn 0.4s ease;
+    }
+    .img {
+      width:100px; height:100px; background:#333; border-radius:10px;
+      display:flex; align-items:center; justify-content:center; overflow:hidden;
+      flex-shrink:0;
+    }
+    .img img {width:100%; height:100%; object-fit:cover}
+    .history {
+      margin-top:12px; display:flex; flex-wrap:wrap; gap:6px
+    }
+    .chip {
+      background:#00bcd4; color:#fff; padding:6px 12px;
+      border-radius:999px; font-size:13px;
+      box-shadow:0 0 6px #00e5ff;
+      animation: pop 0.3s ease;
+    }
+    /* เอฟเฟกต์ */
+    @keyframes fadeIn {
+      from {opacity:0; transform:translateY(15px)}
+      to {opacity:1; transform:translateY(0)}
+    }
+    @keyframes pop {
+      0% {transform:scale(0.5); opacity:0}
+      100% {transform:scale(1); opacity:1}
+    }
+    .result-box {
+      display:flex; gap:12px; align-items:center;
+      animation: pop 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <h1>🍴 โปรแกรมสุ่มเมนูอาหาร 🌍</h1>
+  <div style="text-align:center">
+    <select id="country">
+      <option value="thai">Thai</option>
+      <option value="japan">Japan</option>
+      <option value="chinese">Chinese</option>
+      <option value="usa">USA</option>
+      <option value="italy">Italy</option>
+      <option value="korea">Korea</option>
+    </select>
+    <select id="meal">
+      <option value="breakfast">เช้า</option>
+      <option value="lunch">กลางวัน</option>
+      <option value="dinner">เย็น</option>
+      <option value="snack">ของว่าง</option>
+    </select>
+    <input id="servings" type="number" value="1" min="1" style="width:60px">
+    <button id="pick">🎲 สุ่ม</button>
+    <button id="reset">♻️ รีเซ็ต</button>
+  </div>
+
+  <div class="panel" id="resultArea">ยังไม่ได้สุ่ม</div>
+  <div class="history" id="history"></div>
+
+<script>
+const MENUS = {
+  thai: {
+    breakfast: [
+      {name:'โจ๊กหมู', taste:'นุ่มละมุน กินง่าย หอมขิงและพริกไทย', cal:250, image:'<a href="https://ibb.co/NQGMFCF"><img src="https://i.ibb.co/NQGMFCF/images-2.jpg" alt="images-2" border="0"></a>'},
+      {name:'ข้าวต้มหมูไข่ลวก', taste:'เบาท้อง กินง่าย สารอาหารครบ', cal:250, image:'<a href="https://ibb.co/397Y4SQv"><img src="https://i.ibb.co/397Y4SQv/DWSE2-Od-U0-AEk2-Qy.jpg" alt="DWSE2-Od-U0-AEk2-Qy" border="0"></a>'},
+      {name:'ปาท่องโก๋กับโอวัลติน', taste:'ปาท่องโก๋กรอบ มัน หวาน ตัดกับโอวัลตินร้อนๆ', cal:450, image:'<a href="https://ibb.co/4RRkWqpC"><img src="https://i.ibb.co/4RRkWqpC/images-3.jpg" alt="images-3" border="0"></a>'},
+      {name:'ข้าวเหนียวหมูปิ้ง', taste:'หอม หวาน เค็ม', cal:400, image:'<a href="https://ibb.co/Fb1gscQm"><img src="https://i.ibb.co/Fb1gscQm/Grilled-Pork-Sticks.jpg" alt="Grilled-Pork-Sticks" border="0"></a>'},
+      {name:'ไข่กระทะ', taste:'มัน เค็ม หอมเนย', cal:280, image:'<a href="https://ibb.co/mFGDCFn0"><img src="https://i.ibb.co/mFGDCFn0/images-4.jpg" alt="images-4" border="0"></a>'},
+      {name:'ข้าวเหนียวหมูฝอย', taste:'หมูหวานๆตัดกับขาวเหนียวหนุบหนับ', cal:330, image:'<a href="https://ibb.co/xK13pGqf"><img src="https://i.ibb.co/xK13pGqf/images-1.jpg" alt="images-1" border="0"></a>'},
+      {name:'ข้าวเหนียวหมูทอด', taste:'หมูทอดแน่นๆกับข้าวเหนียวหนุบหนับ', cal:400, image:'<a href="https://ibb.co/B2nK3dY5"><img src="https://i.ibb.co/B2nK3dY5/11b0d03fe5a259e624ad17e31de1decf.jpg" alt="11b0d03fe5a259e624ad17e31de1decf" border="0"></a>'},
+      {name:'ข้าวเหนียวไก่ทอด', taste:'ไก่ทอดฉ่ำๆกับข้าวเหนียวร้อนๆ', cal:400, image:'<a href="https://ibb.co/Jw1hyLLw"><img src="https://i.ibb.co/Jw1hyLLw/97c2e88f7254f35f96080517fd7cb910.jpg" alt="97c2e88f7254f35f96080517fd7cb910" border="0"></a>'},
+      {name:'ก๋วยจั๊บ', taste:'น้ำซุปละมุนๆกับเส้นก๋วยจั๊บหนุบหนับ', cal:240, image:'<a href="https://ibb.co/Df8nxnHp"><img src="https://i.ibb.co/Df8nxnHp/51e701b03f7070c6e25618d301ab8530.jpg" alt="51e701b03f7070c6e25618d301ab8530" border="0"></a>'}
+    ],
+    lunch: [
+      {name:'ผัดไทยกุ้งสด', taste:'เปรี้ยวหวาน เค็ม', cal:450, image:'<a href="https://ibb.co/WWqk0J0S"><img src="https://i.ibb.co/WWqk0J0S/0d143e4cd4e2c7ddf9e3dca1b07ba7be.jpg" alt="0d143e4cd4e2c7ddf9e3dca1b07ba7be" border="0"></a>'},
+      {name:'ข้าวกะเพราไก่', taste:'เผ็ด หอมกะเพรา ไก่ชิ้นใหญ่ๆฉ่ำๆ', cal:550, image:'<a href="https://ibb.co/VYWbBLr4"><img src="https://i.ibb.co/VYWbBLr4/3def6e9a-b7d7-4adc-a786-87768fb2de44.jpg" alt="3def6e9a-b7d7-4adc-a786-87768fb2de44" border="0"></a>'},
+      {name:'ข้าวกะเพราหมูสับ', taste:'เผ็ด หอมกะเพรา กับหมูสับผัดร้อนๆ', cal:550, image:'<a href="https://ibb.co/2YkBDWMm"><img src="https://i.ibb.co/2YkBDWMm/images-5.jpg" alt="images-5" border="0"></a>'},
+      {name:'ข้าวกะเพราหมูกรอบ', taste:'เผ็ด หอมกะเพรา กับหมูกรอบๆเคี้ยวมัน', cal:585, image:'<a href="https://ibb.co/5xtHRGjf"><img src="https://i.ibb.co/5xtHRGjf/images-6-1.jpg" alt="images-6-1" border="0"></a>'},
+      {name:'ข้าวมันไก่ต้ม', taste:'มัน น้ำจิ้มเต้าเจี้ยว หอมข้าวร้อนๆ', cal:695, image:'<a href="https://ibb.co/BHK0N1Cd"><img src="https://i.ibb.co/BHK0N1Cd/4-DQpj-Utz-LUwm-JZZSEm-AUm74b-I2-EL8-Sb34r-OSLQk-Kj-XQF.png" alt="4-DQpj-Utz-LUwm-JZZSEm-AUm74b-I2-EL8-Sb34r-OSLQk-Kj-XQF" border="0"></a>'},
+      {name:'ข้าวมันไก่ทอด', taste:'น้ำจิ้มหวานๆกับไก่กรอบๆ', cal:600, image:'<a href="https://ibb.co/1f9LYzrD"><img src="https://i.ibb.co/1f9LYzrD/e84201acad674af0bcc7472fafe10b3f.jpg" alt="e84201acad674af0bcc7472fafe10b3f" border="0"></a>'},
+      {name:'ก๋วยเตี๋ยวเรือ', taste:'เข้มข้น กลมกล่อม', cal:480, image:'<a href="https://ibb.co/6cwPMzVM"><img src="https://i.ibb.co/6cwPMzVM/images-6-2.jpg" alt="images-6-2" border="0"></a>'},
+       {name:'ก๋วยเตี๋ยวต้มยำ', taste:'เปรี้ยวเผ็ดหอมน้ำพริกเผา', cal:480, image:'<a href="https://ibb.co/mVfKjP0M"><img src="https://i.ibb.co/mVfKjP0M/280411248-574385830713859-2872622353943148454-n-1024x1024.jpg" alt="280411248-574385830713859-2872622353943148454-n-1024x1024" border="0"></a>'},
+      {name:'ส้มตำกับไก่ย่าง', taste:'แซ่บ ครบเครื่อง', cal:500, image:'<a href="https://ibb.co/HLGTRm1x"><img src="https://i.ibb.co/HLGTRm1x/images-6-4.jpg" alt="images-6-4" border="0"></a>'}
+    ],
+    dinner: [
+      {name:'แกงเขียวหวานไก่', taste:'เผ็ด มันกะทิ', cal:520, image:'<a href="https://ibb.co/jP2wXThR"><img src="https://i.ibb.co/jP2wXThR/images-6-3.jpg" alt="images-6-3" border="0"></a>'},
+      {name:'ต้มยำกุ้ง', taste:'เปรี้ยว เผ็ด หอมสมุนไพร', cal:350, image:'<a href="https://ibb.co/CpZPDWw5"><img src="https://i.ibb.co/CpZPDWw5/sa-mun-pai-4-0.jpg" alt="sa-mun-pai-4-0" border="0"></a>'},
+      {name:'ปลากะพงทอดน้ำปลา', taste:'กรอบ เค็ม หวานน้ำจิ้ม', cal:700, image:'<a href="https://ibb.co/JFvd5CDd"><img src="https://i.ibb.co/JFvd5CDd/7c452c69-3266-4561-8660-ba8cce938440.jpg" alt="7c452c69-3266-4561-8660-ba8cce938440" border="0"></a>'},
+      {name:'ผัดผงกะหรี่ปู', taste:'หอมไข่ มันเครื่องแกง', cal:600, image:'<a href="https://ibb.co/LD82fXZK"><img src="https://i.ibb.co/LD82fXZK/images-6-5.jpg" alt="images-6-5" border="0"></a>'},
+      {name:'ข้าวผัดกุ้ง', taste:'หอม กระเทียม ไข่', cal:550, image:'<a href="https://ibb.co/h1RxNKRw"><img src="https://i.ibb.co/h1RxNKRw/images-6-6.jpg" alt="images-6-6" border="0"></a>'}
+    ],
+    snack: [
+      {name:'ลอดช่องกะทิสด', taste:'หวาน มัน เย็น', cal:300, image:'<a href="https://ibb.co/nMjnmW9L"><img src="https://i.ibb.co/nMjnmW9L/images-6-7.jpg" alt="images-6-7" border="0"></a>'},
+      {name:'บัวลอยไข่หวาน', taste:'หวาน มันกะทิ', cal:350, image:'<a href="https://ibb.co/XrPVcFPg"><img src="https://i.ibb.co/XrPVcFPg/1079595941.jpg" alt="1079595941" border="0"></a>'},
+      {name:'ข้าวเหนียวมะม่วง', taste:'หวาน มัน เค็มนิด', cal:400, image:'<a href="https://ibb.co/3mx0whrk"><img src="https://i.ibb.co/3mx0whrk/thumb-40.jpg" alt="thumb-40" border="0"></a>'},
+      {name:'โรตีกรอบ', taste:'หวาน กรอบ', cal:450, image:'<a href="https://ibb.co/274M7SwT"><img src="https://i.ibb.co/274M7SwT/image.jpg" alt="image" border="0"></a>'},
+      {name:'ขนมถ้วย', taste:'นุ่ม หอมกะทิ', cal:200, image:'<a href="https://ibb.co/8gQD6zMf"><img src="https://i.ibb.co/8gQD6zMf/images-6-8.jpg" alt="images-6-8" border="0"></a>'}
+    ]
+  },
+  japan: {
+    breakfast: [
+      {name:'ข้าวสวยกับปลาแซลมอนย่าง', taste:'เค็ม หอม', cal:400, image:'<a href="https://ibb.co/q3YCV0kH"><img src="https://i.ibb.co/q3YCV0kH/images-6-9.jpg" alt="images-6-9" border="0"></a>'},
+      {name:'ซุปมิโซะ', taste:'หอม เต้าเจี้ยว', cal:150, image:'<a href="https://ibb.co/7J0R3F2Y"><img src="https://i.ibb.co/7J0R3F2Y/images-6-10.jpg" alt="images-6-10" border="0"></a>'},
+      {name:'ไข่ม้วนญี่ปุ่น', taste:'หวาน เค็ม', cal:180, image:'<a href="https://ibb.co/B2P14VTy"><img src="https://i.ibb.co/B2P14VTy/1-Dashimaki-Tamag7.jpg" alt="1-Dashimaki-Tamag7" border="0"></a>'},
+      {name:'โอนิกิริ', taste:'นุ่ม เค็ม', cal:220, image:'<a href="https://ibb.co/6Rx4sZkJ"><img src="https://i.ibb.co/6Rx4sZkJ/shutterstock-1110742883.jpg" alt="shutterstock-1110742883" border="0"></a>'}
+    ],
+    lunch: [
+      {name:'โชยุราเม็ง', taste:'น้ำซุปกลมกล่อม', cal:550, image:'<a href="https://ibb.co/SDKQNyRp"><img src="https://i.ibb.co/SDKQNyRp/Shoyu-Ramen3-1200x1500.jpg" alt="Shoyu-Ramen3-1200x1500" border="0"></a>'},
+      {name:'ข้าวหน้าหมูทอดทงคัตสึ', taste:'กรอบ มัน', cal:700, image:'<a href="https://ibb.co/hFtsyrGL"><img src="https://i.ibb.co/hFtsyrGL/images-6-11.jpg" alt="images-6-11" border="0"></a>'},
+      {name:'ซูชิ', taste:'สด ชิ้นเล็กกินง่าย', cal:500, image:'<a href="https://ibb.co/R4MWhLWF"><img src="https://i.ibb.co/R4MWhLWF/aug24-sushi-12-fkbdja.jpg" alt="aug24-sushi-12-fkbdja" border="0"></a>'},
+      {name:'อุด้ง', taste:'เบา นุ่ม', cal:400, image:'<a href="https://ibb.co/Kpv50ChG"><img src="https://i.ibb.co/Kpv50ChG/36-jpg.webp" alt="36-jpg" border="0"></a>'},
+      {name:'เทมปุระกุ้ง', taste:'กรอบ มัน', cal:350, image:'<a href="https://ibb.co/LXmdNvVN"><img src="https://i.ibb.co/LXmdNvVN/images-6-12.jpg" alt="images-6-12" border="0"></a>'}
+    ],
+    dinner: [
+      {name:'ซาชิมิ', taste:'สด หวานธรรมชาติ', cal:350, image:'<a href="https://ibb.co/0pc8Wm6q"><img src="https://i.ibb.co/0pc8Wm6q/unnamed.jpg" alt="unnamed" border="0"></a>'},
+      {name:'อุด้งแกงกะหรี่', taste:'เข้มข้น เผ็ดอ่อน', cal:650, image:'<a href="https://ibb.co/tyWR488"><img src="https://i.ibb.co/tyWR488/images-6-13.jpg" alt="images-6-13" border="0"></a>'},
+      {name:'เทมปุระผัก', taste:'กรอบ หอม', cal:300, image:'<a href="https://ibb.co/nsSnfY6z"><img src="https://i.ibb.co/nsSnfY6z/images-6-14.jpg" alt="images-6-14" border="0"></a>'},
+      {name:'ข้าวหน้าปลาไหล', taste:'หวาน เค็ม', cal:500, image:'<a href="https://ibb.co/JR1FLfh2"><img src="https://i.ibb.co/JR1FLfh2/pixta-37613851-M.jpg" alt="pixta-37613851-M" border="0"></a>'}
+    ],
+    snack: [
+      {name:'ทาโกะยากิ', taste:'นุ่ม หอมซอส', cal:350, image:'<a href="https://ibb.co/XxVLDCBg"><img src="https://i.ibb.co/XxVLDCBg/n1-9.jpg" alt="n1-9" border="0"></a>'},
+      {name:'ไดฟุกุสตรอว์เบอร์รี่', taste:'หวานอมเปรี้ยว', cal:250, image:'<a href="https://ibb.co/0jnDRXBp"><img src="https://i.ibb.co/0jnDRXBp/images-6-15.jpg" alt="images-6-15" border="0"></a>'},
+      {name:'คารินโต', taste:'กรอบ หวาน', cal:180, image:'<a href="https://ibb.co/H9KVf5y"><img src="https://i.ibb.co/H9KVf5y/shutterstock-582490069-480x480.jpg" alt="shutterstock-582490069-480x480" border="0"></a>'},
+      {name:'พุดดิ้งชาเขียว', taste:'หวาน มัน', cal:200, image:'<a href="https://ibb.co/5gHWndx0"><img src="https://i.ibb.co/5gHWndx0/9890050.jpg" alt="9890050" border="0"></a>'}
+    ]
+  },
+  chinese: {
+    breakfast: [
+      {name:'โจ๊กเป็ด', taste:'หอม เข้มข้น', cal:300, image:'<a href="https://ibb.co/KY71w5r"><img src="https://i.ibb.co/KY71w5r/images-6-16.jpg" alt="images-6-16" border="0"></a>'},
+      {name:'ซาลาเปาไส้หมูแดง', taste:'หวาน เค็ม', cal:220, image:'<a href="https://ibb.co/ch1SWPk7"><img src="https://i.ibb.co/ch1SWPk7/15-45-16.jpg" alt="15-45-16" border="0"></a>'},
+      {name:'ขนมจีบ', taste:'นุ่ม เค็ม', cal:180, image:'<a href="https://ibb.co/TDfXdY2z"><img src="https://i.ibb.co/TDfXdY2z/header.jpg" alt="header" border="0"></a>'},
+      {name:'ติ่มซำรวม', taste:'นุ่ม หวานเค็ม', cal:200, image:'<a href="https://ibb.co/TdrmffH"><img src="https://i.ibb.co/TdrmffH/2023-05-21-19-52-17-image.png" alt="2023-05-21-19-52-17-image" border="0"></a>'}
+    ],
+    lunch: [
+      {name:'เกี๊ยวน้ำกุ้ง', taste:'นุ่ม หอมงา', cal:400, image:'<a href="https://ibb.co/wZyJcjpb"><img src="https://i.ibb.co/wZyJcjpb/images-14-2.jpg" alt="images-14-2" border="0"></a>'},
+      {name:'ผัดผักรวม', taste:'สด เค็มหวาน', cal:300, image:'<a href="https://ibb.co/23gBhtvY"><img src="https://i.ibb.co/23gBhtvY/DSC-0010-3mall.jpg" alt="DSC-0010-3mall" border="0"></a>'},
+      {name:'ไก่เสฉวน', taste:'เผ็ด เค็ม', cal:550, image:'<a href="https://ibb.co/RT1FNMVF"><img src="https://i.ibb.co/RT1FNMVF/images-6-18.jpg" alt="images-6-18" border="0"></a>'}
+    ],
+    dinner: [
+      {name:'หมูหัน', taste:'กรอบ มัน', cal:700, image:'<a href="https://ibb.co/3mYBSV04"><img src="https://i.ibb.co/3mYBSV04/col01p1-17.jpg" alt="col01p1-17" border="0"></a>'},
+      {name:'ผัดเปรี้ยวหวาน', taste:'หวาน เปรี้ยว', cal:500, image:'<a href="https://ibb.co/nsQhMNLc"><img src="https://i.ibb.co/nsQhMNLc/61fa95ff08c2c.jpg" alt="61fa95ff08c2c" border="0"></a>'},
+      {name:'ต้มยำไก่จีน', taste:'เผ็ด เค็ม', cal:350, image:'<a href="https://ibb.co/qYcd6H5C"><img src="https://i.ibb.co/qYcd6H5C/18e24501af0d33f53b4f0a8235250fc9.jpg" alt="18e24501af0d33f53b4f0a8235250fc9" border="0"></a>b'},
+      {name:'กุ้งอบวุ้นเส้น', taste:'เค็ม มัน', cal:450, image:'<a href="https://ibb.co/BHWjNmM9"><img src="https://i.ibb.co/BHWjNmM9/d3160fbe-ca6e-4bb4-a299-48c419b994d2.jpg" alt="d3160fbe-ca6e-4bb4-a299-48c419b994d2" border="0"></a>'}
+    ],
+    snack: [
+      {name:'ขนมเปี๊ยะ', taste:'หวาน ไส้ถั่วแดง', cal:280, image:'<a href="https://ibb.co/kgCjXt8n"><img src="https://i.ibb.co/kgCjXt8n/SEO-1200x630-4.jpg" alt="SEO-1200x630-4" border="0"></a>'},
+      {name:'ขนมถั่วตัด', taste:'หวาน มัน', cal:200, image:'<a href="https://ibb.co/99QMYZ5R"><img src="https://i.ibb.co/99QMYZ5R/sddefault.jpg" alt="sddefault" border="0"></a>'},
+      {name:'ลูกชิ้นปลา', taste:'เค็ม หวาน', cal:180, image:'<a href="https://ibb.co/ycC5by6X"><img src="https://i.ibb.co/ycC5by6X/images-6-20.jpg" alt="images-6-20" border="0"></a>'}
+    ]
+  },
+  usa: {
+    breakfast: [
+      {name:'แพนเค้กเมเปิ้ลไซรัป', taste:'หวาน นุ่ม', cal:400, image:'<a href="https://ibb.co/5WNm4qcd"><img src="https://i.ibb.co/5WNm4qcd/images-6-22.jpg" alt="images-6-22" border="0"></a>'},
+      {name:'ไข่คนกับเบคอน', taste:'มัน เค็ม', cal:500, image:'<a href="https://ibb.co/qFd9vv53"><img src="https://i.ibb.co/qFd9vv53/images-6-23.jpg" alt="images-6-23" border="0"></a>'},
+      {name:'ซีเรียลนม', taste:'หวาน เบา', cal:300, image:'<a href="https://ibb.co/nqbg12Ns"><img src="https://i.ibb.co/nqbg12Ns/images-6-24.jpg" alt="images-6-24" border="0"></a>'},
+      {name:'วาฟเฟิล', taste:'กรอบ หวาน', cal:350, image:'<a href="https://ibb.co/cp7NnXT"><img src="https://i.ibb.co/cp7NnXT/images-6-25.jpg" alt="images-6-25" border="0"></a>'},
+      {name:'เบเกิล ครีมชีส', taste:'นุ่ม เค็ม', cal:320, image:'<a href="https://ibb.co/C5J3hcWg"><img src="https://i.ibb.co/C5J3hcWg/images-6-26.jpg" alt="images-6-26" border="0"></a>'}
+    ],
+    lunch: [
+      {name:'ชีสเบอร์เกอร์', taste:'มัน ชีสเยิ้ม', cal:700, image:'<a href="https://ibb.co/pjDg0y5r"><img src="https://i.ibb.co/pjDg0y5r/istockphoto-1438143625-612x612.jpg" alt="istockphoto-1438143625-612x612" border="0"></a>'},
+      {name:'พิซซ่าเปปเปอโรนี', taste:'เข้มข้น มัน', cal:750, image:'<a href="https://ibb.co/G3Vn45QZ"><img src="https://i.ibb.co/G3Vn45QZ/img-6934-48664.jpg" alt="img-6934-48664" border="0"></a>'},
+      {name:'แซนด์วิชไก่', taste:'เค็ม มัน', cal:450, image:'<a href="https://ibb.co/GQcDfLv3"><img src="https://i.ibb.co/GQcDfLv3/Chicken-Mayonnaise-Sandwich.jpg" alt="Chicken-Mayonnaise-Sandwich" border="0"></a>'},
+      {name:'สลัดซีซาร์', taste:'สด เค็ม', cal:350, image:'<a href="https://ibb.co/YT168bBj"><img src="https://i.ibb.co/YT168bBj/Caesar-Salad-TIMG.jpg" alt="Caesar-Salad-TIMG" border="0"></a>'}
+    ],
+    dinner: [
+      {name:'สเต๊กเนื้อ', taste:'ฉ่ำ มัน', cal:800, image:'<a href="https://ibb.co/678GcR13"><img src="https://i.ibb.co/678GcR13/7253121-20231009-155343.jpg" alt="7253121-20231009-155343" border="0"></a>'},
+      {name:'แมคแอนด์ชีส', taste:'มัน ชีส', cal:600, image:'<a href="https://ibb.co/zh2L7Ltr"><img src="https://i.ibb.co/zh2L7Ltr/images-6-27.jpg" alt="images-6-27" border="0"></a>'},
+      {name:'พิซซ่าฮาวายเอี้ยน', taste:'หวาน เค็ม', cal:700, image:'<a href="https://ibb.co/kVgHhMWk"><img src="https://i.ibb.co/kVgHhMWk/hawaiian-pizza-16-1200.jpg" alt="hawaiian-pizza-16-1200" border="0"></a>'}
+    ],
+    snack: [
+      {name:'คุกกี้ช็อกโกแลตชิพ', taste:'หวาน มัน', cal:250, image:'<a href="https://ibb.co/Jw0YPnG6"><img src="https://i.ibb.co/Jw0YPnG6/images-6-28.jpg" alt="images-6-28" border="0"></a>'},
+      {name:'โดนัท', taste:'หวาน มัน', cal:300, image:'<a href="https://ibb.co/tdSHHM0"><img src="https://i.ibb.co/tdSHHM0/falcon-donut-thumbnail.jpg" alt="falcon-donut-thumbnail" border="0"></a>'},
+      {name:'บราวนี่', taste:'หวาน ช็อกโกแลต', cal:320, image:'<a href="https://ibb.co/yBsQ2QMq"><img src="https://i.ibb.co/yBsQ2QMq/images-6-29.jpg" alt="images-6-29" border="0"></a>'},
+      {name:'มัฟฟินบลูเบอร์รี่', taste:'หวาน นุ่ม', cal:280, image:'<a href="https://ibb.co/tpj8K4nW"><img src="https://i.ibb.co/tpj8K4nW/images-6-30.jpg" alt="images-6-30" border="0"></a>'}
+    ]
+  },
+  italy: {
+    breakfast: [
+      {name:'ครัวซองต์กับเอสเปรสโซ', taste:'กรอบ หอมกาแฟ', cal:350, image:'<a href="https://ibb.co/C3JKzsFD"><img src="https://i.ibb.co/C3JKzsFD/istockphoto-936579720-612x612.jpg" alt="istockphoto-936579720-612x612" border="0"></a>'},
+      {name:'บิสคอตติ', taste:'กรอบ หวาน', cal:250, image:'<a href="https://ibb.co/xqhNTFjW"><img src="https://i.ibb.co/xqhNTFjW/RB0211-SEOImage-1200x630.jpg" alt="RB0211-SEOImage-1200x630" border="0"></a>'},
+      {name:'คาปูชิโน่', taste:'ขม หวาน', cal:150, image:'<a href="https://ibb.co/R4vzg324"><img src="https://i.ibb.co/R4vzg324/resize-1-01.jpg" alt="resize-1-01" border="0"></a>'}
+    ],
+    lunch: [
+      {name:'สปาเก็ตตี้โบโลเนส', taste:'เข้มข้น มะเขือเทศ', cal:600, image:'<a href="https://ibb.co/TMvF20bX"><img src="https://i.ibb.co/TMvF20bX/5f58af1a0f979028673e31a2cdcf10cc.jpg" alt="5f58af1a0f979028673e31a2cdcf10cc" border="0"></a>'},
+      {name:'พิซซ่ามาร์เกริต้า', taste:'หอมชีสสด', cal:650, image:'<a href="https://ibb.co/hRpgqgpJ"><img src="https://i.ibb.co/hRpgqgpJ/20220211142347-margherita-9920-ba86be55-674e-4f35-8094-2067ab41a671.jpg" alt="20220211142347-margherita-9920-ba86be55-674e-4f35-8094-2067ab41a671" border="0"></a>'},
+      {name:'ลาซัญญา', taste:'ชีสเยิ้ม', cal:750, image:'<a href="https://ibb.co/84RXgKWN"><img src="https://i.ibb.co/84RXgKWN/Lasagna001.webp" alt="Lasagna001" border="0"></a>'},
+      {name:'ริซอตโต้เห็ด', taste:'ครีมมี่ หอม', cal:700, image:'<a href="https://ibb.co/wFQNVVZd"><img src="https://i.ibb.co/wFQNVVZd/SEOForm-RIO505-1200x630.jpg" alt="SEOForm-RIO505-1200x630" border="0"></a>'},
+      {name:'สลัดอิตาเลียน', taste:'สด เค็ม', cal:300, image:'<a href="https://ibb.co/Hf40Xd36"><img src="https://i.ibb.co/Hf40Xd36/images-6-31.jpg" alt="images-6-31" border="0"></a>'}
+    ],
+    dinner: [
+      {name:'สปาเก็ตตี้คาโบนาร่า', taste:'มัน เค็ม', cal:650, image:'<a href="https://ibb.co/Jwx8WDq3"><img src="https://i.ibb.co/Jwx8WDq3/66713c6af3d03023a35632da-Spaghetti.jpg" alt="66713c6af3d03023a35632da-Spaghetti" border="0"></a>'},
+      {name:'พิซซ่าพาร์มา', taste:'หอม ชีส', cal:700, image:'<a href="https://ibb.co/fV14nhYL"><img src="https://i.ibb.co/fV14nhYL/6395-Parma-Ham-Rocket-Black-Truffle-Cream.jpg" alt="6395-Parma-Ham-Rocket-Black-Truffle-Cream" border="0"></a>'},
+      {name:'ซุปทะเลอิตาเลียน', taste:'สด เค็ม เบา', cal:400, image:'<a href="https://ibb.co/G3xw143c"><img src="https://i.ibb.co/G3xw143c/images-14-3.jpg" alt="images-14-3" border="0"></a>'},
+      {name:'ราวิโอลีซอสมะเขือเทศ', taste:'เข้มข้น หอมซอส', cal:400, image:'<a href="https://ibb.co/NgcmqzNP"><img src="https://i.ibb.co/NgcmqzNP/istockphoto-1439776229-612x612.jpg" alt="istockphoto-1439776229-612x612" border="0"></a>'}
+    ],
+    snack: [
+      {name:'ทีรามิสุ', taste:'ขมหวาน กาแฟ', cal:400, image:'<a href="https://ibb.co/WNr52Qgc"><img src="https://i.ibb.co/WNr52Qgc/000-M0-Z6-A2204-F5-A6-C418-BBj.jpg" alt="000-M0-Z6-A2204-F5-A6-C418-BBj" border="0"></a>'},
+      {name:'พานาคอตต้า', taste:'หวาน ครีมมี่', cal:350, image:'<a href="https://ibb.co/m5kyMkVk"><img src="https://i.ibb.co/m5kyMkVk/images-7.jpg" alt="images-7" border="0"></a>'},
+      {name:'ซอร์เบต์เลมอน', taste:'เปรี้ยว หวาน สดชื่น', cal:200, image:'<a href="https://ibb.co/Y7nDCPrR"><img src="https://i.ibb.co/Y7nDCPrR/sorbetto-frozen.jpg" alt="sorbetto-frozen" border="0"></a>'},
+      {name:'บานอฟฟี่', taste:'หวาน มัน กล้วย', cal:450, image:'<a href="https://ibb.co/Q7h3bRtZ"><img src="https://i.ibb.co/Q7h3bRtZ/banofee-pie-FT-RECIPE0325-d3b7ade5ed654806904775dcfe0f99cb.jpg" alt="banofee-pie-FT-RECIPE0325-d3b7ade5ed654806904775dcfe0f99cb" border="0"></a>'},
+      {name:'แคนโนลี่', taste:'กรอบ ครีมหวาน', cal:300, image:'<a href="https://ibb.co/Mxtdjkrm"><img src="https://i.ibb.co/Mxtdjkrm/images-8.jpg" alt="images-8" border="0"></a>'}
+    ]
+  },
+  korea: {
+    breakfast: [
+      {name:'ข้าวสวยกับกิมจิ', taste:'เผ็ด เปรี้ยว', cal:300, image:'<a href="https://ibb.co/F4LrJWvx"><img src="https://i.ibb.co/F4LrJWvx/images-9.jpg" alt="images-9" border="0"></a>'},
+      {name:'โจ๊กเกาหลี', taste:'นุ่ม หอม', cal:250, image:'<a href="https://ibb.co/mV6FpwQD"><img src="https://i.ibb.co/mV6FpwQD/images-10.jpg" alt="images-10" border="0"></a>'},
+      {name:'แพนเค้กเกาหลี', taste:'หวาน นุ่ม', cal:350, image:'<a href="https://ibb.co/qYTd6dxx"><img src="https://i.ibb.co/qYTd6dxx/images-11.jpg" alt="images-11" border="0"></a>'},
+      {name:'ต๊อกบกกีซอสโรเซ่', taste:'หนึบ หวานเผ็ด', cal:300, image:'<a href="https://ibb.co/bjjPMzjJ"><img src="https://i.ibb.co/bjjPMzjJ/images-12.jpg" alt="images-12" border="0"></a>'},
+      {name:'ซุปเต้าหู้', taste:'เค็ม เบา หอมเต้า', cal:200, image:'<a href="https://ibb.co/9kHbGpW3"><img src="https://i.ibb.co/9kHbGpW3/11-1024x1024.webp" alt="11-1024x1024" border="0"></a>'}
+    ],
+    lunch: [
+      {name:'บิบิมบับ', taste:'เผ็ด หอมงา', cal:600, image:'<a href="https://ibb.co/PvMjmzYX"><img src="https://i.ibb.co/PvMjmzYX/images-14-4.jpg" alt="images-14-4" border="0"></a>'},
+      {name:'คิมบับ', taste:'เค็ม หวาน', cal:400, image:'<a href="https://ibb.co/nNCP4xG8"><img src="https://i.ibb.co/nNCP4xG8/images-14-5.jpg" alt="images-14-5" border="0"></a>'},
+      {name:'ไก่ทอดเกาหลี', taste:'กรอบ เผ็ดหวาน', cal:500, image:'<a href="https://ibb.co/s9qdC1vJ"><img src="https://i.ibb.co/s9qdC1vJ/shutterstock-1040832388.jpg" alt="shutterstock-1040832388" border="0"></a>'},
+      {name:'แกงกิมจิ', taste:'เผ็ด เปรี้ยว', cal:350, image:'<a href="https://ibb.co/wNhCrp6W"><img src="https://i.ibb.co/wNhCrp6W/images-14-7.jpg" alt="images-14-7" border="0"></a>'},
+      {name:'บูลโกกิ', taste:'หวาน เค็ม หอมงา', cal:550, image:'<a href="https://ibb.co/Q3k5T0rT"><img src="https://i.ibb.co/Q3k5T0rT/images-14-6.jpg" alt="images-14-6" border="0"></a>'}
+    ],
+    dinner: [
+      {name:'ซัมกยอบซัล', taste:'หมูย่าง จิ้มซอส', cal:700, image:'<a href="https://ibb.co/JWmdRcXc"><img src="https://i.ibb.co/JWmdRcXc/images-13.jpg" alt="images-13" border="0"></a>'},
+      {name:'ชิกเกนป๊อบ', taste:'กรอบ เผ็ด', cal:450, image:'<a href="https://ibb.co/NgRZwVh0"><img src="https://i.ibb.co/NgRZwVh0/hq720.jpg" alt="hq720" border="0"></a>'},
+      {name:'บูเดชิเก', taste:'เผ็ด มัน', cal:600, image:'<a href="https://ibb.co/vCJxqCBp"><img src="https://i.ibb.co/vCJxqCBp/images-14-1.jpg" alt="images-14-1" border="0"></a>'}
+    ],
+    snack: [
+      {name:'บิงซู', taste:'เย็น หวาน ครีม', cal:350, image:'<a href="https://ibb.co/MqHKqx4"><img src="https://i.ibb.co/MqHKqx4/F3-C2-F68-E8-DEE4328-B2-A5-C4-E89-C6418-D2.jpg" alt="F3-C2-F68-E8-DEE4328-B2-A5-C4-E89-C6418-D2" border="0"></a>'},
+      {name:'โดนัทเกาหลี', taste:'กรอบ หวาน', cal:250, image:'<a href="https://ibb.co/k2yr4jdy"><img src="https://i.ibb.co/k2yr4jdy/qby61woen5-YHFS0116f-o-1.jpg" alt="qby61woen5-YHFS0116f-o-1" border="0"></a>'},
+          {name:'โซต็อก', taste:'เคี้ยวหนึบ เค็มหวาน', cal:250, image:'<a href="https://ibb.co/hFzQH6Zn"><img src="https://i.ibb.co/hFzQH6Zn/3-So-Tteok-So-Tteok.jpg" alt="3-So-Tteok-So-Tteok" border="0"></a>'}
+    ]
+  }
+};
+
+const history={}; const $=id=>document.getElementById(id);
+
+function pickRandom(){
+  const c=$('country').value,m=$('meal').value,s=Math.max(1,parseInt($('servings').value)||1);
+  const key=`${c}_${m}`; if(!history[key])history[key]=new Set();
+  const list=MENUS[c][m]; if(history[key].size>=list.length)history[key].clear();
+  const available=list.map((_,i)=>i).filter(i=>!history[key].has(i));
+  const idx=available[Math.floor(Math.random()*available.length)];
+  history[key].add(idx); const menu=list[idx];
+  const cal=menu.cal*s;
+  $('resultArea').innerHTML=`<div class="result-box">
+    <div class="img">${menu.image?`<img src="${menu.image}">`:'(ไม่มีรูป)'}</div>
+    <div><h2>${menu.name}</h2><p>${menu.taste}</p><b>${menu.cal} kcal × ${s} = ${cal} kcal</b></div>
+  </div>`;
+  renderHistory(key,c,m);
+}
+function renderHistory(key,c,m){
+  const box=$('history'); box.innerHTML='';
+  const names=[...history[key]].map(i=>MENUS[c][m][i].name);
+  names.slice(-8).reverse().forEach(n=>{
+    const d=document.createElement('div');d.className='chip';d.textContent=n;box.appendChild(d);
+  });
+}
+function resetHistory(){for(const k in history)history[k].clear();$('history').innerHTML='';$('resultArea').innerHTML='ยังไม่ได้สุ่ม';}
+
+$('pick').onclick=pickRandom; $('reset').onclick=resetHistory;
+</script>
+</body>
+</html>
